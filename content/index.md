@@ -1,6 +1,6 @@
 ---
 title: Javier Armenta
-description: Javier Armenta, an Android engineer growing into a product engineer. Products with demos, case studies and architecture.
+description: Javier Armenta, an Android engineer building AI-powered products. Projects with demos, case studies and architecture.
 path: index.html
 class: home
 ---
@@ -8,7 +8,7 @@ class: home
 
 # Javier Armenta
 
-<p class="lede">I come from Android. Now I'm growing into a product engineer: I want to build whole products, from the phone to the server.</p>
+<p class="lede">I come from Android. Now I build AI-powered products, from the phone to the server.</p>
 
 ## Projects
 
@@ -29,6 +29,8 @@ I've worked as an Android engineer for years. In my own projects I go further th
 
 SmartCheck is the first one. I had the idea, wrote the requirements, designed the API and the live table protocol, and built the Android and web apps. A backend colleague and designers helped me ship it.
 
-Next I want to build for Android, iOS, web and backend. I use AI tools every day, like most engineers now. The part I'm working on is the one they can't do for me: understanding the problem, designing the system and deciding what to build first.
+Next I want to build for Android, iOS, web and backend, with AI inside. In SmartCheck, GPT reads the receipts, and I tested the pipeline on 100 receipts before I chose the design.
+
+I also use AI tools every day, like most engineers now. The part I'm working on is the one they can't do for me: understanding the problem, designing the system and deciding what to build first.
 
 I add each new product here, with a demo, a case study and the architecture.
