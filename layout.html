@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<link rel="stylesheet" href="{{root}}assets/css/site.css">
+<style>:root{--accent:{{accent}}}</style>
+</head>
+<body class="{{body_class}}">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="{{root}}index.html">Javier Armenta</a>
+    <nav>
+      <a href="{{root}}index.html#projects">Projects</a>
+      <a href="{{root}}index.html#about">About</a>
+      <a href="https://github.com/javarmgar">GitHub</a>
+      <a href="https://www.linkedin.com/in/javier-armenta-garcia/">LinkedIn</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+{{content}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">Javier Armenta. Building products, from the phone to the server.</div>
+</footer>
+{{mermaid}}
+</body>
+</html>

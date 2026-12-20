@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartCheck case study | Javier Armenta</title>
+<meta name="description" content="How I built SmartCheck, a bill-splitting app with live tables: my role, the team, key decisions and trade-offs.">
+<meta property="og:title" content="SmartCheck case study | Javier Armenta">
+<meta property="og:description" content="How I built SmartCheck, a bill-splitting app with live tables: my role, the team, key decisions and trade-offs.">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<style>:root{--accent:#12864a}</style>
+</head>
+<body class="page">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../index.html">Javier Armenta</a>
+    <nav>
+      <a href="../../index.html#projects">Projects</a>
+      <a href="../../index.html#about">About</a>
+      <a href="https://github.com/javarmgar">GitHub</a>
+      <a href="https://www.linkedin.com/in/javier-armenta-garcia/">LinkedIn</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+<p class="back"><a href="index.html">SmartCheck</a></p>
+<p class="eyebrow">Case study</p>
+<h1 id="smartcheck-case-study">SmartCheck: case study</h1>
+<p class="lede">By Javier Armenta.</p>
+<h2 id="in-short">In short</h2>
+<p>SmartCheck is a bill-splitting app. I had the idea in 2022, started it from scratch, and released it on Google Play in 2026. One person takes a photo of the restaurant receipt, the backend reads the items with GPT, and everyone at the table picks their own items on their phone or in the browser, live. Then each person sees what they owe.</p>
+<p>I'm the founder and owner. I did the research and the product, wrote the software requirements, designed the system, and built the Android app and the web app. Over time I built a team to help me: a backend colleague and designers.</p>
+<p>The full flow works, from sign in to closing the table. My goal was to build the product and grow as an engineer; validating it as a business comes after the backend move.</p>
+<h2 id="the-problem">The problem</h2>
+<p>When a group eats at a restaurant in Mexico, there is usually one bill for the whole table. Someone has to go through the receipt, work out who ate what, add the tip and tell everyone how much they owe. I wanted to make that fast and fair.</p>
+<h2 id="why-i-built-it">Why I built it</h2>
+<p>My main goal was to build my first product from scratch and to improve my software engineering skills: research, requirements, design, building and release, the whole cycle. So I started with research, not with code. It was a side project, and I worked on it when I had time.</p>
+<h2 id="my-role">My role</h2>
+<ul><li><strong>Founder and product.</strong> I started the project alone. I did the research, wrote the requirements and the specs, defined the user flows and the metrics, and released the app on Google Play. I also set up the Google services (Play Console, Firebase, Google Cloud).</li><li><strong>Software requirements and system design.</strong> I proposed the business logic, the API endpoints and the real-time sync with WebSockets, and I designed the live table protocol.</li><li><strong>Android.</strong> I built the Android app: Kotlin, Jetpack Compose, MVVM, Hilt, Retrofit, an OkHttp WebSocket, Google Play Billing, Firebase Analytics, App Links for invites and a forced update for old versions.</li><li><strong>Web.</strong> I built the guest web app: Next.js, React, TypeScript.</li></ul>
+<h2 id="building-the-team">Building the team</h2>
+<p>I started alone. Then I built a team around the idea: a colleague who helped me with the backend implementation and the servers, and designers for the UI and the brand identity. People joined and people left over the years, and I paid them for what they did.</p>
+<h2 id="timeline">Timeline</h2>
+<div class="table-wrap"><table><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody><tr><td>2022</td><td>I had the idea.</td></tr><tr><td>2023</td><td>Research: a survey in April 2023 (with small prizes for the people who answered), user personas, user stories, requirements and wireframes. The first code is from April 2023.</td></tr><tr><td>End of 2023</td><td>I started building the team; the backend work started.</td></tr><tr><td>2024</td><td>Backend basics: sign-up, tables, invitations, photo upload to S3. Android work when I had time.</td></tr><tr><td>2025</td><td>UI design and brand identity with the designers. From June, much work on Android: item picking, the tip, the live table protocol (June to August), receipt reading with GPT and analytics (December).</td></tr><tr><td>Jan to Apr 2026</td><td>Getting ready to release: invite links, forced update, Google Play Billing, the guest web (March), the landing page, privacy policy, terms and FAQ. Google gave the app production access on 29 Apr 2026.</td></tr><tr><td>End of 2026</td><td>I recorded demo videos of the released app and wrote a stack-independent spec of the system, to move the backend to a new stack.</td></tr></tbody></table></div>
+<h2 id="how-it-works">How it works</h2>
+<p>Three parts: an Android app, a Django backend and a Next.js web app for guests. The first backend version was hosted on Render with Postgres, Redis, Celery and a cron job. Receipt photos go to AWS S3, and OpenAI GPT reads them. The full write-up, with a diagram, is on the <a href="architecture.html">architecture page</a>.</p>
+<h2 id="key-decisions">Key decisions</h2>
+<h3 id="1-read-the-receipt-with-two-gpt-passes">1. Read the receipt with two GPT passes</h3>
+<p>We started with Nanonets OCR plus GPT. GPT read our receipts better, so we moved to GPT only. One GPT call that had to read the photo and return strict JSON at the same time made more mistakes. So we split it in two:</p>
+<ul><li>Pass 1: a vision model only copies the receipt as plain text.</li><li>Pass 2: a text model turns that text into JSON: items, quantities, prices and total.</li></ul>
+<p>Then a math check: the items must add up to within 10% of the printed total, because in Mexico the tip is usually 10%. If the check fails, pass 2 runs once more with the error. If it still fails, the ticket is saved with a warning and the user fixes it by hand. I tested it on 100 receipt photos: with one call, 48% passed the math check; with two passes, 87% to 92%.</p>
+<h3 id="2-a-protocol-for-the-live-table">2. A protocol for the live table</h3>
+<p>Many people pick items on the same table at the same time, so every phone must see the same state. I proposed WebSockets for this and designed the protocol, and my backend colleague implemented the server. It works like this:</p>
+<ul><li>When someone picks an item, the client sends a small change (a JSON Patch), for example "add me to item 3".</li><li>The server checks it, applies it, increases the table version and sends the change to everyone at the table.</li><li>Every message has a transaction id, and the server answers with an ack with the same id. After a reconnect, the app resends only what was never acked.</li><li>If something goes wrong, the server sends a full snapshot of the table, so all phones end up the same.</li></ul>
+<p>On Android I wrote the messages as JSON Schema contracts and generated the models from them. I also built a mock WebSocket server inside the app, so I could build the Android side before the real server was ready. The WebSocket is only open when the user is logged in, the app is in the foreground and a screen shows a table, to save battery and server connections.</p>
+<h3 id="3-a-web-app-only-for-guests">3. A web app only for guests</h3>
+<p>Not everyone at the table has Android, or wants to install an app to pay one bill. So the web app does only the guest part: open the link, join the table, pick your items. It is not a copy of the whole app. I built it in March 2026 with Codex as my coding assistant, using the Android app and the API contracts as the reference.</p>
+<h3 id="4-scan-packs-with-google-play-billing">4. Scan packs with Google Play Billing</h3>
+<p>Users buy scan packs with Google Play Billing. The app does not decide anything: the backend checks the purchase with Google before it adds the scans, and the same purchase can only add scans once.</p>
+<h3 id="5-measure-the-funnel">5. Measure the funnel</h3>
+<p>I added Firebase Analytics with typed events, a funnel from "receipt scanned" to "bill split", and one main metric: completed split sessions.</p>
+<h2 id="what-worked">What worked</h2>
+<ul><li>The full flow works from start to end on the released app: sign in, scan, join by link, pick items live on Android and web, close the table, buy scans. All of them are in the demo videos.</li><li>Designing the API and the WebSocket messages first, as a contract, let Android and the backend move in parallel, and the web app reused the same contract.</li><li>I went through the whole cycle once: research, design, building a team, release on Google Play, and building with AI tools (ChatGPT, then Codex).</li></ul>
+<h2 id="trade-offs-i-chose">Trade-offs I chose</h2>
+<ul><li><strong>Building over research.</strong> I knew that market research and validation are key to a business. But my main goal was to build my first product and grow as an engineer, and spending too much time on research would not have let me build it. So in 2023 I did a light round (a survey, personas, user stories) and then focused on building.</li><li><strong>Product over marketing.</strong> For the same reason, I put my time into the product and left marketing for later. The first users came from our own network and a LinkedIn post.</li><li><strong>A solid core first.</strong> I put the effort into the core: the scan, the live table and the guest web. Some things are left for later: a guest mode on Android so people can join without an account, notifications and more UX polish.</li></ul>
+<h2 id="facts">Facts</h2>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Time</td><td>Since 2022, as a side project</td></tr><tr><td>Platforms</td><td>Android (Google Play), web for guests</td></tr><tr><td>Android</td><td>829 Kotlin files in one Gradle module, split by feature packages: fine for one developer, and easy to split into modules when the team grows</td></tr></tbody></table></div>
+<h2 id="on-my-next-product">On my next product</h2>
+<p>Now that I have built one product from scratch, the next one starts from the business side:</p>
+<ul><li>Talk to real users and test if they would pay before building, and build the smallest version that tests that.</li><li>Set a time limit before starting, and decide at the limit: continue, change or stop.</li><li>Use hosting that scales with usage.</li><li>Keep the specs (endpoints and WebSocket messages) as the contract, so the backend can change without touching the apps.</li></ul>
+<h2 id="where-it-is-now">Where it is now</h2>
+<p>SmartCheck is on Google Play. The next step is moving the backend to a new stack that scales with usage. The endpoints and the WebSocket messages are the contract, so the Android app and the web keep working with the new backend. After that, I want to validate it as a business: talk to users and test if they would pay.</p>
+<div class="links">
+  <a class="button" href="architecture.html">See the architecture</a>
+  <a class="button secondary" href="index.html">Back to SmartCheck</a>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">Javier Armenta. Building products, from the phone to the server.</div>
+</footer>
+
+</body>
+</html>
